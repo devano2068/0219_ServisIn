@@ -17,7 +17,11 @@ import kotlinx.coroutines.launch
 import retrofit2.Response
 import java.io.IOException
 
-data class AuthUiState(val loading: Boolean = false, val error: String? = null)
+data class AuthUiState(
+    val loading: Boolean = false,
+    val error: String? = null,
+    val successMessage: String? = null
+)
 
 class AuthViewModel(app: Application) : AndroidViewModel(app) {
     val tokenManager = TokenManager(app)
@@ -25,7 +29,8 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(AuthUiState())
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
 
-    fun clearError() { _state.value = AuthUiState() }
+    /** Dipanggil saat dialog ditutup atau layar baru dibuka. */
+    fun clearState() { _state.value = AuthUiState() }
 
     suspend fun hasSession(): Boolean = tokenManager.token.first() != null
 
@@ -36,7 +41,10 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
         "Terjadi kesalahan"
     }
 
-    fun login(email: String, password: String, onSuccess: () -> Unit) {
+    private val noConnection =
+        "Tidak dapat terhubung ke server. Pastikan backend dan MySQL menyala."
+
+    fun login(email: String, password: String) {
         if (email.isBlank() || password.isBlank()) {
             _state.value = AuthUiState(error = "Email dan password wajib diisi")
             return
@@ -48,20 +56,21 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
                 val body = res.body()
                 if (res.isSuccessful && body != null) {
                     tokenManager.save(body.token, body.data.role, body.data.nama_lengkap)
-                    _state.value = AuthUiState()
-                    onSuccess()
+                    _state.value = AuthUiState(
+                        successMessage = "Selamat datang, ${body.data.nama_lengkap}!"
+                    )
                 } else {
                     _state.value = AuthUiState(error = parseError(res))
                 }
             } catch (e: IOException) {
-                _state.value = AuthUiState(error = "Tidak dapat terhubung ke server. Pastikan backend dan MySQL menyala.")
+                _state.value = AuthUiState(error = noConnection)
             } catch (e: Exception) {
                 _state.value = AuthUiState(error = "Terjadi kesalahan: ${e.message}")
             }
         }
     }
 
-    fun register(nama: String, email: String, noHp: String, password: String, onSuccess: () -> Unit) {
+    fun register(nama: String, email: String, noHp: String, password: String) {
         if (nama.isBlank() || email.isBlank() || password.isBlank()) {
             _state.value = AuthUiState(error = "Nama, email, dan password wajib diisi")
             return
@@ -77,13 +86,14 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
                     RegisterRequest(nama.trim(), email.trim(), noHp.trim(), password)
                 )
                 if (res.isSuccessful) {
-                    _state.value = AuthUiState()
-                    onSuccess()
+                    _state.value = AuthUiState(
+                        successMessage = "Akun berhasil dibuat. Silakan login."
+                    )
                 } else {
                     _state.value = AuthUiState(error = parseError(res))
                 }
             } catch (e: IOException) {
-                _state.value = AuthUiState(error = "Tidak dapat terhubung ke server. Pastikan backend dan MySQL menyala.")
+                _state.value = AuthUiState(error = noConnection)
             } catch (e: Exception) {
                 _state.value = AuthUiState(error = "Terjadi kesalahan: ${e.message}")
             }

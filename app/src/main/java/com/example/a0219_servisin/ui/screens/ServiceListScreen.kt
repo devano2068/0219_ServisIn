@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.a0219_servisin.data.model.ServiceItem
+import com.example.a0219_servisin.ui.components.ConfirmDialog
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -29,10 +30,24 @@ fun ServiceListScreen(
 ) {
     val state by serviceViewModel.state.collectAsState()
     val nama by authViewModel.tokenManager.nama.collectAsState(initial = "")
+    var showLogoutDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { serviceViewModel.load() }
     LaunchedEffect(state.sessionExpired) {
         if (state.sessionExpired) authViewModel.logout(onLogout)
+    }
+
+    if (showLogoutDialog) {
+        ConfirmDialog(
+            title = "Keluar dari akun?",
+            message = "Anda perlu login kembali untuk menggunakan aplikasi.",
+            confirmText = "Keluar",
+            onConfirm = {
+                showLogoutDialog = false
+                authViewModel.logout(onLogout)
+            },
+            onDismiss = { showLogoutDialog = false }
+        )
     }
 
     Scaffold(
@@ -40,7 +55,7 @@ fun ServiceListScreen(
             TopAppBar(
                 title = { Text("Daftar Jasa") },
                 navigationIcon = {
-                    TextButton(onClick = { authViewModel.logout(onLogout) }) { Text("Logout") }
+                    TextButton(onClick = { showLogoutDialog = true }) { Text("Logout") }
                 }
             )
         }

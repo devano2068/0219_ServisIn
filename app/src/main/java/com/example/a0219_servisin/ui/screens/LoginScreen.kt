@@ -7,6 +7,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.a0219_servisin.ui.components.DialogType
+import com.example.a0219_servisin.ui.components.ResultDialog
 
 @Composable
 fun LoginScreen(
@@ -18,7 +20,28 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    LaunchedEffect(Unit) { viewModel.clearError() }
+    LaunchedEffect(Unit) { viewModel.clearState() }
+
+    state.successMessage?.let { pesan ->
+        ResultDialog(
+            type = DialogType.SUCCESS,
+            title = "Login Berhasil",
+            message = pesan,
+            buttonText = "Lanjut",
+            onDismiss = {
+                viewModel.clearState()
+                onLoginSuccess()
+            }
+        )
+    }
+    state.error?.let { pesan ->
+        ResultDialog(
+            type = DialogType.ERROR,
+            title = "Login Gagal",
+            message = pesan,
+            onDismiss = { viewModel.clearState() }
+        )
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -46,14 +69,9 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        state.error?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(it, color = MaterialTheme.colorScheme.error)
-        }
-
         Spacer(Modifier.height(16.dp))
         Button(
-            onClick = { viewModel.login(email, password, onLoginSuccess) },
+            onClick = { viewModel.login(email, password) },
             enabled = !state.loading,
             modifier = Modifier.fillMaxWidth()
         ) {

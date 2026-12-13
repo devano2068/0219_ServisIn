@@ -1,6 +1,5 @@
 package com.example.a0219_servisin.ui.screens
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -8,9 +7,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.a0219_servisin.ui.components.DialogType
+import com.example.a0219_servisin.ui.components.ResultDialog
 
 @Composable
 fun RegisterScreen(
@@ -18,14 +18,34 @@ fun RegisterScreen(
     onRegistered: () -> Unit,
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
     val state by viewModel.state.collectAsState()
     var nama by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var noHp by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
-    LaunchedEffect(Unit) { viewModel.clearError() }
+    LaunchedEffect(Unit) { viewModel.clearState() }
+
+    state.successMessage?.let { pesan ->
+        ResultDialog(
+            type = DialogType.SUCCESS,
+            title = "Pendaftaran Berhasil",
+            message = pesan,
+            buttonText = "Ke Halaman Login",
+            onDismiss = {
+                viewModel.clearState()
+                onRegistered()
+            }
+        )
+    }
+    state.error?.let { pesan ->
+        ResultDialog(
+            type = DialogType.ERROR,
+            title = "Pendaftaran Gagal",
+            message = pesan,
+            onDismiss = { viewModel.clearState() }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -51,19 +71,9 @@ fun RegisterScreen(
             singleLine = true, visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth())
 
-        state.error?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(it, color = MaterialTheme.colorScheme.error)
-        }
-
         Spacer(Modifier.height(16.dp))
         Button(
-            onClick = {
-                viewModel.register(nama, email, noHp, password) {
-                    Toast.makeText(context, "Registrasi berhasil, silakan login", Toast.LENGTH_SHORT).show()
-                    onRegistered()
-                }
-            },
+            onClick = { viewModel.register(nama, email, noHp, password) },
             enabled = !state.loading,
             modifier = Modifier.fillMaxWidth()
         ) {
