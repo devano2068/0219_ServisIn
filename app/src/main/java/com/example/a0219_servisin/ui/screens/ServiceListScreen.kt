@@ -1,16 +1,54 @@
 package com.example.a0219_servisin.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.a0219_servisin.data.model.ServiceItem
 import com.example.a0219_servisin.ui.components.ConfirmDialog
+import com.example.a0219_servisin.ui.theme.BrandAmber
+import com.example.a0219_servisin.ui.theme.BrandTeal
+import com.example.a0219_servisin.ui.theme.BrandTealDark
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -51,25 +89,41 @@ fun ServiceListScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Daftar Jasa") },
+                title = { Text("ServisIn", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    TextButton(onClick = { showLogoutDialog = true }) { Text("Logout") }
-                }
+                    TextButton(
+                        onClick = { showLogoutDialog = true },
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
+                    ) { Text("Logout") }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = BrandTeal,
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White
+                )
             )
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Text(
-                "Halo, ${nama ?: ""}",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(BrandTeal, BrandTealDark)))
+                    .padding(horizontal = 20.dp, vertical = 20.dp)
+            ) {
+                Column {
+                    Text("Halo, ${nama ?: ""}", color = Color.White,
+                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("Mau servis apa hari ini?", color = Color.White.copy(alpha = 0.85f))
+                }
+            }
 
             when {
                 state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(color = BrandTeal)
                 }
                 state.error != null -> Column(
                     Modifier.fillMaxSize().padding(24.dp),
@@ -81,7 +135,7 @@ fun ServiceListScreen(
                     Button(onClick = { serviceViewModel.load() }) { Text("Muat ulang") }
                 }
                 state.items.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    Text("Belum ada jasa tersedia")
+                    Text("Belum ada jasa tersedia", color = Color(0xFF6B7280))
                 }
                 else -> LazyColumn(
                     contentPadding = PaddingValues(16.dp),
@@ -98,17 +152,51 @@ fun ServiceListScreen(
 
 @Composable
 private fun ServiceCard(jasa: ServiceItem, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Column(Modifier.padding(16.dp)) {
-            Text(jasa.nama_layanan, style = MaterialTheme.typography.titleMedium)
-            jasa.deskripsi?.takeIf { it.isNotBlank() }?.let {
-                Spacer(Modifier.height(4.dp))
-                Text(it, style = MaterialTheme.typography.bodyMedium)
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier.size(52.dp).background(BrandTeal.copy(alpha = 0.12f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    jasa.nama_layanan.take(1).uppercase(),
+                    color = BrandTeal,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge
+                )
             }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(rupiah(jasa.harga), style = MaterialTheme.typography.titleSmall)
-                jasa.estimasi_menit?.let { Text("± $it menit", style = MaterialTheme.typography.bodySmall) }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(jasa.nama_layanan, fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium)
+                jasa.deskripsi?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, color = Color(0xFF6B7280), style = MaterialTheme.typography.bodySmall)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = BrandAmber.copy(alpha = 0.18f)
+                    ) {
+                        Text(
+                            rupiah(jasa.harga),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            color = Color(0xFF92400E),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                    jasa.estimasi_menit?.let {
+                        Spacer(Modifier.width(10.dp))
+                        Text("± $it menit", color = Color(0xFF6B7280),
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
         }
     }
