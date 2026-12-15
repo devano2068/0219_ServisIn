@@ -40,6 +40,8 @@ data class TransactionBrief(
     val bukti_lokal_path: String?
 )
 
+data class UserBrief(val id_user: Long?, val nama_lengkap: String?, val no_hp: String?)
+
 data class BookingItem(
     val id_booking: Long,
     val tanggal_servis: String,
@@ -50,7 +52,33 @@ data class BookingItem(
     val status_booking: String,
     @SerializedName("Service") val service: ServiceBrief?,
     @SerializedName("Technician") val technician: TechnicianBrief?,
-    @SerializedName("Transaction") val transaction: TransactionBrief?
+    @SerializedName("Transaction") val transaction: TransactionBrief?,
+    @SerializedName("User") val user: UserBrief?
 )
 
 data class BookingListResponse(val data: List<BookingItem>)
+
+// ---- Admin ----
+data class TechnicianItem(
+    val id_technician: Long,
+    val nama_teknisi: String,
+    val spesialisasi: String?,
+    val no_hp: String?,
+    val status_ketersediaan: String
+)
+
+data class TechnicianListResponse(val data: List<TechnicianItem>)
+
+data class VerifyRequest(val status: String)
+
+data class AssignRequest(val id_technician: Long)
+
+data class ScheduleRequest(val tanggal_servis: String?, val jam_servis: String?)
+
+data class ServiceBody(
+    val nama_layanan: String,
+    val deskripsi: String?,
+    val harga: Double,
+    val estimasi_menit: Int?,
+    val is_active: Boolean
+)

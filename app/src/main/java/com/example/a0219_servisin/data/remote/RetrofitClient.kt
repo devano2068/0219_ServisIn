@@ -7,7 +7,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
     // Emulator: 10.0.2.2 | HP asli: IP laptop, mis. http://192.168.1.5:3000/
-    private const val BASE_URL = "http://10.0.2.2:3000/"
+    const val BASE_URL = "http://10.0.2.2:3000/"
 
     private val logging = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY

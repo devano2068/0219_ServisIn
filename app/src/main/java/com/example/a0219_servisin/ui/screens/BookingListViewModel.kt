@@ -1,6 +1,9 @@
 package com.example.a0219_servisin.ui.screens
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.a0219_servisin.data.local.TokenManager
@@ -9,12 +12,20 @@ import com.example.a0219_servisin.data.model.MessageResponse
 import com.example.a0219_servisin.data.model.UpdateBookingRequest
 import com.example.a0219_servisin.data.remote.RetrofitClient
 import com.example.a0219_servisin.data.remote.parseApiError
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import retrofit2.Response
+import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 
 data class BookingListUiState(
@@ -114,5 +125,34 @@ class BookingListViewModel(app: Application) : AndroidViewModel(app) {
                     catatan = catatan.trim()
                 )
             )
+        }
+
+    /** Kecilkan foto agar di bawah batas 2 MB backend, simpan sebagai JPEG sementara. */
+    private fun compressToJpeg(uri: Uri): File {
+        val resolver = getApplication<Application>().contentResolver
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (bounds.outWidth / sample > 1600 || bounds.outHeight / sample > 1600) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+            ?: throw IllegalStateException("Foto tidak dapat dibaca")
+        val file = File(getApplication<Application>().cacheDir, "bukti_${System.currentTimeMillis()}.jpg")
+        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        return file
+    }
+
+    fun pay(id: Long, metode: String, uri: Uri) =
+        act("Pembayaran terkirim, menunggu verifikasi Admin.") { b ->
+            val file = withContext(Dispatchers.IO) { compressToJpeg(uri) }
+            try {
+                val metodeBody = metode.toRequestBody("text/plain".toMediaType())
+                val part = MultipartBody.Part.createFormData(
+                    "bukti", file.name, file.asRequestBody("image/jpeg".toMediaType())
+                )
+                RetrofitClient.api.payBooking(b, id, metodeBody, part)
+            } finally {
+                file.delete()
+            }
         }
 }

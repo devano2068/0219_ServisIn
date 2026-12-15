@@ -2,6 +2,12 @@ package com.example.a0219_servisin.ui.screens
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,10 +20,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.a0219_servisin.data.model.BookingItem
+import com.example.a0219_servisin.data.remote.RetrofitClient
 import com.example.a0219_servisin.ui.components.ConfirmDialog
 import com.example.a0219_servisin.ui.components.DialogType
 import com.example.a0219_servisin.ui.components.StatusChip
@@ -28,7 +37,14 @@ import com.example.a0219_servisin.ui.components.paymentLabel
 import com.example.a0219_servisin.ui.components.rupiah
 import com.example.a0219_servisin.ui.components.tanggalIndo
 import com.example.a0219_servisin.ui.theme.BrandTeal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.URL
 import java.util.Calendar
+
+private fun bisaDibayar(item: BookingItem): Boolean =
+    item.status_booking == "PENDING" &&
+        (item.transaction == null || item.transaction.status_pembayaran == "FAILED")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,6 +56,8 @@ fun BookingListScreen(
     val state by viewModel.state.collectAsState()
     var cancelTarget by remember { mutableStateOf<BookingItem?>(null) }
     var editTarget by remember { mutableStateOf<BookingItem?>(null) }
+    var payTarget by remember { mutableStateOf<BookingItem?>(null) }
+    var proofTarget by remember { mutableStateOf<BookingItem?>(null) }
     var showLogout by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.load() }
@@ -75,6 +93,19 @@ fun BookingListScreen(
                 editTarget = null
             }
         )
+    }
+    payTarget?.let { item ->
+        PaymentDialog(
+            item = item,
+            onDismiss = { payTarget = null },
+            onSubmit = { metode, uri ->
+                viewModel.pay(item.id_booking, metode, uri)
+                payTarget = null
+            }
+        )
+    }
+    proofTarget?.let { item ->
+        ProofDialog(item = item, onDismiss = { proofTarget = null })
     }
     if (showLogout) {
         ConfirmDialog(
@@ -143,7 +174,9 @@ fun BookingListScreen(
                                 item = item,
                                 busy = state.busy,
                                 onEdit = { editTarget = item },
-                                onCancel = { cancelTarget = item }
+                                onCancel = { cancelTarget = item },
+                                onPay = { payTarget = item },
+                                onProof = { proofTarget = item }
                             )
                         }
                     }
@@ -164,9 +197,12 @@ private fun BookingCard(
     item: BookingItem,
     busy: Boolean,
     onEdit: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    onPay: () -> Unit,
+    onProof: () -> Unit
 ) {
     val (label, bg, fg) = bookingStatusStyle(item.status_booking)
+    val dapatBayar = bisaDibayar(item)
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -205,10 +241,21 @@ private fun BookingCard(
                 Text("Teknisi: $it", style = MaterialTheme.typography.bodySmall)
             }
 
-            if (item.status_booking == "PENDING") {
+            val adaAksi = dapatBayar || item.transaction != null
+            if (adaAksi) {
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onEdit, enabled = !busy) { Text("Ubah Jadwal") }
+                    if (dapatBayar) {
+                        Button(onClick = onPay, enabled = !busy) { Text("Bayar") }
+                    }
+                    if (item.transaction != null) {
+                        OutlinedButton(onClick = onProof) { Text("Lihat Bukti") }
+                    }
+                }
+            }
+            if (dapatBayar) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onEdit, enabled = !busy) { Text("Ubah Jadwal") }
                     TextButton(
                         onClick = onCancel,
                         enabled = !busy,
@@ -220,6 +267,132 @@ private fun BookingCard(
             }
         }
     }
+}
+
+@Composable
+private fun PaymentDialog(
+    item: BookingItem,
+    onDismiss: () -> Unit,
+    onSubmit: (String, Uri) -> Unit
+) {
+    val context = LocalContext.current
+    var metode by remember { mutableStateOf("TRANSFER") }
+    var uri by remember { mutableStateOf<Uri?>(null) }
+    var warn by remember { mutableStateOf<String?>(null) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { picked ->
+        if (picked != null) {
+            uri = picked
+            warn = null
+        }
+    }
+
+    val preview by produceState<Bitmap?>(initialValue = null, uri) {
+        val u = uri
+        value = if (u == null) null else withContext(Dispatchers.IO) {
+            try {
+                val o = BitmapFactory.Options().apply { inSampleSize = 4 }
+                context.contentResolver.openInputStream(u)?.use { BitmapFactory.decodeStream(it, null, o) }
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
+
+    val opsi = listOf("TRANSFER" to "Transfer Bank", "EWALLET" to "E-Wallet", "TUNAI" to "Tunai")
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Pembayaran") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Total pembayaran", color = Color(0xFF6B7280),
+                    style = MaterialTheme.typography.bodySmall)
+                Text(rupiah(item.total_biaya), fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(12.dp))
+                Text("Metode pembayaran", fontWeight = FontWeight.Bold)
+                opsi.forEach { (kode, nama) ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { metode = kode },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = metode == kode, onClick = { metode = kode })
+                        Text(nama)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("Bukti pembayaran", fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                OutlinedButton(onClick = { picker.launch("image/*") }) {
+                    Text(if (uri == null) "Pilih Foto Bukti" else "Ganti Foto")
+                }
+                preview?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Image(
+                        bitmap = it.asImageBitmap(),
+                        contentDescription = "Pratinjau bukti pembayaran",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)
+                    )
+                }
+                warn?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val u = uri
+                if (u == null) warn = "Pilih foto bukti pembayaran terlebih dahulu"
+                else onSubmit(metode, u)
+            }) { Text("Kirim") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+    )
+}
+
+@Composable
+private fun ProofDialog(item: BookingItem, onDismiss: () -> Unit) {
+    val trx = item.transaction
+    val path = trx?.bukti_lokal_path
+    val hasil by produceState<Pair<Boolean, Bitmap?>>(initialValue = false to null, path) {
+        value = if (path.isNullOrBlank()) true to null else withContext(Dispatchers.IO) {
+            try {
+                val url = RetrofitClient.BASE_URL + path.trimStart('/')
+                true to URL(url).openStream().use { BitmapFactory.decodeStream(it) }
+            } catch (e: Exception) {
+                true to null
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Bukti Transaksi") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Kode: ${trx?.kode_transaksi ?: "-"}", fontWeight = FontWeight.Bold)
+                Text("Metode: ${trx?.metode_pembayaran ?: "-"}")
+                Text("Jumlah: ${trx?.jumlah_bayar?.let { rupiah(it) } ?: "-"}")
+                Text("Status: ${paymentLabel(trx?.status_pembayaran)}")
+                Spacer(Modifier.height(12.dp))
+                val (selesai, bitmap) = hasil
+                when {
+                    !selesai -> CircularProgressIndicator(color = BrandTeal)
+                    bitmap != null -> Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = "Foto bukti pembayaran",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp)
+                    )
+                    else -> Text("Foto bukti tidak dapat dimuat.", color = Color(0xFF6B7280))
+                }
+            }
+        },
+        confirmButton = { Button(onClick = onDismiss) { Text("Tutup") } }
+    )
 }
 
 @Composable
