@@ -9,6 +9,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.example.a0219_servisin.ui.components.supportMouseScroll
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -100,43 +103,62 @@ fun AdminOrdersContent(state: AdminUiState, vm: AdminViewModel) {
         )
     }
 
+    val listState = rememberLazyListState()
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().supportMouseScroll(listState),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("${state.bookings.size} pesanan", fontWeight = FontWeight.Bold)
-            TextButton(onClick = { vm.loadAll() }) { Text("Muat Ulang") }
-        }
-        when {
-            state.loading && state.bookings.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                CircularProgressIndicator(color = BrandTeal)
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("${state.bookings.size} pesanan", fontWeight = FontWeight.Bold)
+                    TextButton(onClick = { vm.loadAll() }) { Text("Muat Ulang") }
+                }
             }
-            state.error != null && state.bookings.isEmpty() -> Column(
-                Modifier.fillMaxSize().padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(state.error, color = MaterialTheme.colorScheme.error)
-                Spacer(Modifier.height(12.dp))
-                Button(onClick = { vm.loadAll() }) { Text("Muat ulang") }
-            }
-            state.bookings.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                Text("Belum ada pesanan masuk", color = Color(0xFF6B7280))
-            }
-            else -> LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(state.bookings, key = { it.id_booking }) { item ->
-                    AdminOrderCard(
-                        item = item,
-                        busy = state.busy,
-                        onReview = { reviewTarget = item },
-                        onAssign = { assignTarget = item },
-                        onSchedule = { scheduleTarget = item }
-                    )
+            when {
+                state.loading && state.bookings.isEmpty() -> {
+                    item {
+                        Box(Modifier.fillParentMaxWidth().height(300.dp), Alignment.Center) {
+                            CircularProgressIndicator(color = BrandTeal)
+                        }
+                    }
+                }
+                state.error != null && state.bookings.isEmpty() -> {
+                    item {
+                        Column(
+                            Modifier.fillParentMaxWidth().padding(24.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(state.error, color = MaterialTheme.colorScheme.error)
+                            Spacer(Modifier.height(12.dp))
+                            Button(onClick = { vm.loadAll() }) { Text("Muat ulang") }
+                        }
+                    }
+                }
+                state.bookings.isEmpty() -> {
+                    item {
+                        Box(Modifier.fillParentMaxWidth().height(200.dp), Alignment.Center) {
+                            Text("Belum ada pesanan masuk", color = Color(0xFF6B7280))
+                        }
+                    }
+                }
+                else -> {
+                    items(state.bookings, key = { it.id_booking }) { item ->
+                        AdminOrderCard(
+                            item = item,
+                            busy = state.busy,
+                            onReview = { reviewTarget = item },
+                            onAssign = { assignTarget = item },
+                            onSchedule = { scheduleTarget = item }
+                        )
+                    }
                 }
             }
         }
@@ -356,7 +378,7 @@ private fun ScheduleDialog(
         onDismissRequest = onDismiss,
         title = { Text("Atur Jadwal") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Box(Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = tanggal, onValueChange = {}, readOnly = true,
@@ -412,39 +434,54 @@ fun AdminServicesContent(state: AdminUiState, vm: AdminViewModel) {
         )
     }
 
+    val listState = rememberLazyListState()
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().supportMouseScroll(listState),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("${state.services.size} jasa", fontWeight = FontWeight.Bold)
-            Button(onClick = {
-                formTarget = null
-                showForm = true
-            }) { Text("Tambah Jasa") }
-        }
-        when {
-            state.loading && state.services.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                CircularProgressIndicator(color = BrandTeal)
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("${state.services.size} jasa", fontWeight = FontWeight.Bold)
+                    Button(onClick = {
+                        formTarget = null
+                        showForm = true
+                    }) { Text("Tambah Jasa") }
+                }
             }
-            state.services.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                Text("Belum ada jasa. Tekan Tambah Jasa.", color = Color(0xFF6B7280))
-            }
-            else -> LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(state.services, key = { it.id_service }) { item ->
-                    AdminServiceCard(
-                        item = item,
-                        busy = state.busy,
-                        onEdit = {
-                            formTarget = item
-                            showForm = true
-                        },
-                        onDelete = { deleteTarget = item }
-                    )
+            when {
+                state.loading && state.services.isEmpty() -> {
+                    item {
+                        Box(Modifier.fillParentMaxWidth().height(300.dp), Alignment.Center) {
+                            CircularProgressIndicator(color = BrandTeal)
+                        }
+                    }
+                }
+                state.services.isEmpty() -> {
+                    item {
+                        Box(Modifier.fillParentMaxWidth().height(200.dp), Alignment.Center) {
+                            Text("Belum ada jasa. Tekan Tambah Jasa.", color = Color(0xFF6B7280))
+                        }
+                    }
+                }
+                else -> {
+                    items(state.services, key = { it.id_service }) { item ->
+                        AdminServiceCard(
+                            item = item,
+                            busy = state.busy,
+                            onEdit = {
+                                formTarget = item
+                                showForm = true
+                            },
+                            onDelete = { deleteTarget = item }
+                        )
+                    }
                 }
             }
         }

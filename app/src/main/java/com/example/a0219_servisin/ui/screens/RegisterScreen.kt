@@ -1,5 +1,6 @@
 package com.example.a0219_servisin.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -20,6 +21,7 @@ import com.example.a0219_servisin.ui.components.DialogType
 import com.example.a0219_servisin.ui.components.ToastData
 import com.example.a0219_servisin.ui.components.ToastHost
 import com.example.a0219_servisin.ui.components.Validators
+import com.example.a0219_servisin.ui.components.supportMouseScroll
 
 @Composable
 fun RegisterScreen(
@@ -50,12 +52,14 @@ fun RegisterScreen(
     }
     val shape = RoundedCornerShape(14.dp)
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        val scrollState = rememberScrollState()
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
+                .supportMouseScroll(scrollState)
         ) {
             AuthHeader(
                 title = "Buat Akun",
@@ -72,7 +76,7 @@ fun RegisterScreen(
                 Column(
                     modifier = Modifier
                         .navigationBarsPadding()
-                        .padding(24.dp)
+                        .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 48.dp)
                 ) {
                     OutlinedTextField(
                         value = nama, onValueChange = { nama = it },

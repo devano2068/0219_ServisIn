@@ -27,7 +27,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.a0219_servisin.data.model.BookingItem
 import com.example.a0219_servisin.data.remote.RetrofitClient
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.a0219_servisin.ui.components.ConfirmDialog
+import com.example.a0219_servisin.ui.components.supportMouseScroll
 import com.example.a0219_servisin.ui.components.DialogType
 import com.example.a0219_servisin.ui.components.StatusChip
 import com.example.a0219_servisin.ui.components.ToastData
@@ -141,44 +143,69 @@ fun BookingListScreen(
                 )
             }
         ) { padding ->
+            val listState = rememberLazyListState()
             Column(Modifier.fillMaxSize().padding(padding)) {
-                when {
-                    state.loading && state.items.isEmpty() ->
-                        Box(Modifier.fillMaxSize(), Alignment.Center) {
-                            CircularProgressIndicator(color = BrandTeal)
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.fillMaxSize().supportMouseScroll(listState),
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    when {
+                        state.loading && state.items.isEmpty() -> {
+                            item {
+                                Box(
+                                    Modifier
+                                        .fillParentMaxWidth()
+                                        .height(300.dp),
+                                    Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(color = BrandTeal)
+                                }
+                            }
                         }
-                    state.error != null -> Column(
-                        Modifier.fillMaxSize().padding(24.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(state.error!!, color = MaterialTheme.colorScheme.error)
-                        Spacer(Modifier.height(12.dp))
-                        Button(onClick = { viewModel.load() }) { Text("Muat ulang") }
-                    }
-                    state.items.isEmpty() -> Column(
-                        Modifier.fillMaxSize().padding(24.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("Belum ada pesanan", fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium)
-                        Text("Pilih jasa di menu Jasa untuk membuat pesanan pertama Anda.",
-                            color = Color(0xFF6B7280))
-                    }
-                    else -> LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(state.items, key = { it.id_booking }) { item ->
-                            BookingCard(
-                                item = item,
-                                busy = state.busy,
-                                onEdit = { editTarget = item },
-                                onCancel = { cancelTarget = item },
-                                onPay = { payTarget = item },
-                                onProof = { proofTarget = item }
-                            )
+                        state.error != null && state.items.isEmpty() -> {
+                            item {
+                                Column(
+                                    Modifier
+                                        .fillParentMaxWidth()
+                                        .padding(24.dp),
+                                    verticalArrangement = Arrangement.Center,
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(state.error!!, color = MaterialTheme.colorScheme.error)
+                                    Spacer(Modifier.height(12.dp))
+                                    Button(onClick = { viewModel.load() }) { Text("Muat ulang") }
+                                }
+                            }
+                        }
+                        state.items.isEmpty() -> {
+                            item {
+                                Column(
+                                    Modifier
+                                        .fillParentMaxWidth()
+                                        .padding(24.dp),
+                                    verticalArrangement = Arrangement.Center,
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("Belum ada pesanan", fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleMedium)
+                                    Text("Pilih jasa di menu Jasa untuk membuat pesanan pertama Anda.",
+                                        color = Color(0xFF6B7280))
+                                }
+                            }
+                        }
+                        else -> {
+                            items(state.items, key = { it.id_booking }) { item ->
+                                BookingCard(
+                                    item = item,
+                                    busy = state.busy,
+                                    onEdit = { editTarget = item },
+                                    onCancel = { cancelTarget = item },
+                                    onPay = { payTarget = item },
+                                    onProof = { proofTarget = item }
+                                )
+                            }
                         }
                     }
                 }

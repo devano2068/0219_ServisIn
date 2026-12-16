@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,8 +46,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.a0219_servisin.data.model.ServiceItem
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.example.a0219_servisin.ui.components.ConfirmDialog
 import com.example.a0219_servisin.ui.components.rupiah
+import com.example.a0219_servisin.ui.components.supportMouseScroll
 import com.example.a0219_servisin.ui.theme.BrandAmber
 import com.example.a0219_servisin.ui.theme.BrandTeal
 import com.example.a0219_servisin.ui.theme.BrandTealDark
@@ -83,7 +86,7 @@ fun ServiceListScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("ServisIn", fontWeight = FontWeight.Bold) },
@@ -101,36 +104,60 @@ fun ServiceListScreen(
             )
         }
     ) { padding ->
+        val listState = rememberLazyListState()
         Column(Modifier.fillMaxSize().padding(padding)) {
-            when {
-                state.items.isNotEmpty() -> LazyColumn(
-                    contentPadding = PaddingValues(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    item { GreetingBanner(nama ?: "") }
-                    items(state.items, key = { it.id_service }) { jasa ->
-                        Box(Modifier.padding(horizontal = 16.dp)) {
-                            ServiceCard(jasa) { onServiceClick(jasa.id_service) }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().supportMouseScroll(listState),
+                contentPadding = PaddingValues(bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item { GreetingBanner(nama ?: "") }
+                when {
+                    state.loading && state.items.isEmpty() -> {
+                        item {
+                            Box(
+                                Modifier
+                                    .fillParentMaxWidth()
+                                    .height(300.dp),
+                                Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = BrandTeal)
+                            }
                         }
                     }
-                }
-                else -> {
-                    GreetingBanner(nama ?: "")
-                    when {
-                        state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                            CircularProgressIndicator(color = BrandTeal)
+                    state.error != null && state.items.isEmpty() -> {
+                        item {
+                            Column(
+                                Modifier
+                                    .fillParentMaxWidth()
+                                    .padding(24.dp),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(state.error!!, color = MaterialTheme.colorScheme.error)
+                                Spacer(Modifier.height(12.dp))
+                                Button(onClick = { serviceViewModel.load() }) { Text("Muat ulang") }
+                            }
                         }
-                        state.error != null -> Column(
-                            Modifier.fillMaxSize().padding(24.dp),
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(state.error!!, color = MaterialTheme.colorScheme.error)
-                            Spacer(Modifier.height(12.dp))
-                            Button(onClick = { serviceViewModel.load() }) { Text("Muat ulang") }
+                    }
+                    state.items.isEmpty() -> {
+                        item {
+                            Box(
+                                Modifier
+                                    .fillParentMaxWidth()
+                                    .height(200.dp),
+                                Alignment.Center
+                            ) {
+                                Text("Belum ada jasa tersedia", color = Color(0xFF6B7280))
+                            }
                         }
-                        else -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                            Text("Belum ada jasa tersedia", color = Color(0xFF6B7280))
+                    }
+                    else -> {
+                        items(state.items, key = { it.id_service }) { jasa ->
+                            Box(Modifier.padding(horizontal = 16.dp)) {
+                                ServiceCard(jasa) { onServiceClick(jasa.id_service) }
+                            }
                         }
                     }
                 }

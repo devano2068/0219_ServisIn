@@ -57,6 +57,7 @@ import com.example.a0219_servisin.ui.components.DialogType
 import com.example.a0219_servisin.ui.components.ToastData
 import com.example.a0219_servisin.ui.components.ToastHost
 import com.example.a0219_servisin.ui.components.rupiah
+import com.example.a0219_servisin.ui.components.supportMouseScroll
 import com.example.a0219_servisin.ui.theme.BrandAmber
 import com.example.a0219_servisin.ui.theme.BrandTeal
 import java.util.Calendar
@@ -179,12 +180,14 @@ fun BookingFormScreen(
                 }
             }
         ) { padding ->
+            val scrollState = rememberScrollState()
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
                     .pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
+                    .supportMouseScroll(scrollState)
                     .padding(20.dp)
             ) {
                 Card(
@@ -260,7 +263,7 @@ fun BookingFormScreen(
                     placeholder = { Text("Contoh: AC tidak dingin") },
                     minLines = 2, shape = shape, modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(32.dp))
             }
         }
 
