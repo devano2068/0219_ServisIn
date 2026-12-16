@@ -46,17 +46,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.a0219_servisin.data.model.ServiceItem
 import com.example.a0219_servisin.ui.components.ConfirmDialog
+import com.example.a0219_servisin.ui.components.rupiah
 import com.example.a0219_servisin.ui.theme.BrandAmber
 import com.example.a0219_servisin.ui.theme.BrandTeal
 import com.example.a0219_servisin.ui.theme.BrandTealDark
-import java.text.NumberFormat
-import java.util.Locale
-
-private fun rupiah(harga: String): String {
-    val angka = harga.toDoubleOrNull() ?: return "Rp $harga"
-    return NumberFormat.getCurrencyInstance(Locale("id", "ID")).format(angka)
-        .replace(",00", "")
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +83,7 @@ fun ServiceListScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = { Text("ServisIn", fontWeight = FontWeight.Bold) },
@@ -108,44 +102,57 @@ fun ServiceListScreen(
         }
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(BrandTeal, BrandTealDark)))
-                    .padding(horizontal = 20.dp, vertical = 20.dp)
-            ) {
-                Column {
-                    Text("Halo, ${nama ?: ""}", color = Color.White,
-                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Mau servis apa hari ini?", color = Color.White.copy(alpha = 0.85f))
-                }
-            }
-
             when {
-                state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    CircularProgressIndicator(color = BrandTeal)
-                }
-                state.error != null -> Column(
-                    Modifier.fillMaxSize().padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(state.error!!, color = MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.height(12.dp))
-                    Button(onClick = { serviceViewModel.load() }) { Text("Muat ulang") }
-                }
-                state.items.isEmpty() -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    Text("Belum ada jasa tersedia", color = Color(0xFF6B7280))
-                }
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
+                state.items.isNotEmpty() -> LazyColumn(
+                    contentPadding = PaddingValues(bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(state.items) { jasa ->
-                        ServiceCard(jasa) { onServiceClick(jasa.id_service) }
+                    item { GreetingBanner(nama ?: "") }
+                    items(state.items, key = { it.id_service }) { jasa ->
+                        Box(Modifier.padding(horizontal = 16.dp)) {
+                            ServiceCard(jasa) { onServiceClick(jasa.id_service) }
+                        }
+                    }
+                }
+                else -> {
+                    GreetingBanner(nama ?: "")
+                    when {
+                        state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
+                            CircularProgressIndicator(color = BrandTeal)
+                        }
+                        state.error != null -> Column(
+                            Modifier.fillMaxSize().padding(24.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(state.error!!, color = MaterialTheme.colorScheme.error)
+                            Spacer(Modifier.height(12.dp))
+                            Button(onClick = { serviceViewModel.load() }) { Text("Muat ulang") }
+                        }
+                        else -> Box(Modifier.fillMaxSize(), Alignment.Center) {
+                            Text("Belum ada jasa tersedia", color = Color(0xFF6B7280))
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun GreetingBanner(nama: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(BrandTeal, BrandTealDark)))
+            .padding(horizontal = 20.dp, vertical = 20.dp)
+    ) {
+        Column {
+            Text(
+                "Halo, $nama", color = Color.White,
+                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold
+            )
+            Text("Mau servis apa hari ini?", color = Color.White.copy(alpha = 0.85f))
         }
     }
 }
@@ -193,7 +200,7 @@ private fun ServiceCard(jasa: ServiceItem, onClick: () -> Unit) {
                     }
                     jasa.estimasi_menit?.let {
                         Spacer(Modifier.width(10.dp))
-                        Text("± $it menit", color = Color(0xFF6B7280),
+                        Text("Â± $it menit", color = Color(0xFF6B7280),
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }

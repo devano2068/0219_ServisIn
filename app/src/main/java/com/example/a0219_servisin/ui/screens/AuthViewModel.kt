@@ -8,6 +8,7 @@ import com.example.a0219_servisin.data.model.ApiError
 import com.example.a0219_servisin.data.model.LoginRequest
 import com.example.a0219_servisin.data.model.RegisterRequest
 import com.example.a0219_servisin.data.remote.RetrofitClient
+import com.example.a0219_servisin.ui.components.Validators
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +30,6 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(AuthUiState())
     val state: StateFlow<AuthUiState> = _state.asStateFlow()
 
-    /** Dipanggil saat dialog ditutup atau layar baru dibuka. */
     fun clearState() { _state.value = AuthUiState() }
 
     suspend fun hasSession(): Boolean = tokenManager.token.first() != null
@@ -71,12 +71,12 @@ class AuthViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun register(nama: String, email: String, noHp: String, password: String) {
-        if (nama.isBlank() || email.isBlank() || password.isBlank()) {
-            _state.value = AuthUiState(error = "Nama, email, dan password wajib diisi")
-            return
-        }
-        if (password.length < 6) {
-            _state.value = AuthUiState(error = "Password minimal 6 karakter")
+        val invalid = Validators.nama(nama)
+            ?: Validators.email(email)
+            ?: Validators.noHp(noHp)
+            ?: Validators.password(password)
+        if (invalid != null) {
+            _state.value = AuthUiState(error = invalid)
             return
         }
         viewModelScope.launch {

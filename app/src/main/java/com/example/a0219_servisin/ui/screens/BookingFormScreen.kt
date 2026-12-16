@@ -4,6 +4,7 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -43,7 +46,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.a0219_servisin.data.model.ServiceItem
@@ -66,6 +71,7 @@ fun BookingFormScreen(
     onSessionExpired: () -> Unit
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val state by viewModel.state.collectAsState()
 
     var tanggal by remember { mutableStateOf("") }
@@ -91,6 +97,7 @@ fun BookingFormScreen(
     val shape = RoundedCornerShape(14.dp)
 
     fun pilihTanggal() {
+        focusManager.clearFocus()
         val c = Calendar.getInstance()
         DatePickerDialog(
             context,
@@ -100,6 +107,7 @@ fun BookingFormScreen(
     }
 
     fun pilihJam() {
+        focusManager.clearFocus()
         TimePickerDialog(
             context,
             { _, h, m -> jam = String.format("%02d:%02d", h, m) },
@@ -138,12 +146,44 @@ fun BookingFormScreen(
                         navigationIconContentColor = Color.White
                     )
                 )
+            },
+            // Tombol dipasang tetap di bawah dan naik di atas keyboard
+            bottomBar = {
+                Surface(color = Color.White, shadowElevation = 8.dp) {
+                    Box(
+                        Modifier
+                            .navigationBarsPadding()
+                            .imePadding()
+                            .padding(horizontal = 20.dp, vertical = 12.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                focusManager.clearFocus()
+                                if (tanggal.isBlank() || jam.isBlank() || alamat.isBlank()) {
+                                    viewModel.showError("Tanggal, jam, dan alamat wajib diisi")
+                                } else {
+                                    showConfirm = true
+                                }
+                            },
+                            enabled = !state.loading && !isSuccess,
+                            shape = shape,
+                            modifier = Modifier.fillMaxWidth().height(52.dp)
+                        ) {
+                            if (state.loading) {
+                                CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White)
+                            } else {
+                                Text("Pesan Sekarang", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
             }
         ) { padding ->
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .pointerInput(Unit) { detectTapGestures(onTap = { focusManager.clearFocus() }) }
                     .verticalScroll(rememberScrollState())
                     .padding(20.dp)
             ) {
@@ -220,26 +260,7 @@ fun BookingFormScreen(
                     placeholder = { Text("Contoh: AC tidak dingin") },
                     minLines = 2, shape = shape, modifier = Modifier.fillMaxWidth()
                 )
-
-                Spacer(Modifier.height(24.dp))
-                Button(
-                    onClick = {
-                        if (tanggal.isBlank() || jam.isBlank() || alamat.isBlank()) {
-                            viewModel.showError("Tanggal, jam, dan alamat wajib diisi")
-                        } else {
-                            showConfirm = true
-                        }
-                    },
-                    enabled = !state.loading && !isSuccess,
-                    shape = shape,
-                    modifier = Modifier.fillMaxWidth().height(52.dp)
-                ) {
-                    if (state.loading) {
-                        CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White)
-                    } else {
-                        Text("Pesan Sekarang", fontWeight = FontWeight.Bold)
-                    }
-                }
+                Spacer(Modifier.height(16.dp))
             }
         }
 
