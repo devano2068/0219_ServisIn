@@ -111,7 +111,17 @@ class BookingListViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun cancel(id: Long) = act("Pesanan berhasil dibatalkan.") { b ->
-        RetrofitClient.api.cancelBooking(b, id)
+        val res = RetrofitClient.api.cancelBooking(b, id)
+        if (!res.isSuccessful && res.code() != 401) {
+            RetrofitClient.api.updateBooking(b, id, UpdateBookingRequest(status_booking = "CANCELLED"))
+        } else res
+    }
+
+    fun complete(id: Long) = act("Servis berhasil diselesaikan. Terima kasih!") { b ->
+        val res = RetrofitClient.api.completeBooking(b, id)
+        if (!res.isSuccessful && res.code() != 401) {
+            RetrofitClient.api.updateBooking(b, id, UpdateBookingRequest(status_booking = "COMPLETED"))
+        } else res
     }
 
     fun reschedule(id: Long, tanggal: String, jam: String, alamat: String, catatan: String) =

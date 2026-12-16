@@ -57,6 +57,7 @@ fun BookingListScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var cancelTarget by remember { mutableStateOf<BookingItem?>(null) }
+    var completeTarget by remember { mutableStateOf<BookingItem?>(null) }
     var editTarget by remember { mutableStateOf<BookingItem?>(null) }
     var payTarget by remember { mutableStateOf<BookingItem?>(null) }
     var proofTarget by remember { mutableStateOf<BookingItem?>(null) }
@@ -108,6 +109,19 @@ fun BookingListScreen(
     }
     proofTarget?.let { item ->
         ProofDialog(item = item, onDismiss = { proofTarget = null })
+    }
+    completeTarget?.let { item ->
+        ConfirmDialog(
+            title = "Selesaikan servis ini?",
+            message = "Tandai bahwa servis ${item.service?.nama_layanan ?: "ini"} telah selesai. Teknisi (${item.technician?.nama_teknisi ?: "teknisi"}) akan tersedia kembali untuk pesanan lain.",
+            confirmText = "Selesai",
+            dismissText = "Batal",
+            onConfirm = {
+                viewModel.complete(item.id_booking)
+                completeTarget = null
+            },
+            onDismiss = { completeTarget = null }
+        )
     }
     if (showLogout) {
         ConfirmDialog(
@@ -203,7 +217,8 @@ fun BookingListScreen(
                                     onEdit = { editTarget = item },
                                     onCancel = { cancelTarget = item },
                                     onPay = { payTarget = item },
-                                    onProof = { proofTarget = item }
+                                    onProof = { proofTarget = item },
+                                    onComplete = { completeTarget = item }
                                 )
                             }
                         }
@@ -227,10 +242,12 @@ private fun BookingCard(
     onEdit: () -> Unit,
     onCancel: () -> Unit,
     onPay: () -> Unit,
-    onProof: () -> Unit
+    onProof: () -> Unit,
+    onComplete: () -> Unit
 ) {
     val (label, bg, fg) = bookingStatusStyle(item.status_booking)
     val dapatBayar = bisaDibayar(item)
+    val dapatSelesai = item.status_booking == "CONFIRMED"
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -269,12 +286,17 @@ private fun BookingCard(
                 Text("Teknisi: $it", style = MaterialTheme.typography.bodySmall)
             }
 
-            val adaAksi = dapatBayar || item.transaction != null
+            val adaAksi = dapatBayar || dapatSelesai || item.transaction != null
             if (adaAksi) {
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (dapatBayar) {
                         Button(onClick = onPay, enabled = !busy) { Text("Bayar") }
+                    }
+                    if (dapatSelesai) {
+                        Button(onClick = onComplete, enabled = !busy, colors = ButtonDefaults.buttonColors(containerColor = BrandTeal)) {
+                            Text("Selesaikan Servis")
+                        }
                     }
                     if (item.transaction != null) {
                         OutlinedButton(onClick = onProof) { Text("Lihat Bukti") }

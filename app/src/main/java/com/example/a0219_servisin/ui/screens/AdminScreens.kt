@@ -52,6 +52,7 @@ fun AdminOrdersContent(state: AdminUiState, vm: AdminViewModel) {
     var rejectTarget by remember { mutableStateOf<BookingItem?>(null) }
     var assignTarget by remember { mutableStateOf<BookingItem?>(null) }
     var scheduleTarget by remember { mutableStateOf<BookingItem?>(null) }
+    var cancelTarget by remember { mutableStateOf<BookingItem?>(null) }
 
     reviewTarget?.let { item ->
         val canVerify = item.transaction?.status_pembayaran == "WAITING_VERIFICATION"
@@ -100,6 +101,19 @@ fun AdminOrdersContent(state: AdminUiState, vm: AdminViewModel) {
                 scheduleTarget = null
             },
             onDismiss = { scheduleTarget = null }
+        )
+    }
+    cancelTarget?.let { item ->
+        ConfirmDialog(
+            title = "Batalkan pesanan?",
+            message = "Pesanan ${item.service?.nama_layanan ?: "ini"} oleh ${item.user?.nama_lengkap ?: "pelanggan"} akan dibatalkan oleh Admin. Teknisi yang bertugas akan kembali tersedia.",
+            confirmText = "Batalkan",
+            dismissText = "Batal",
+            onConfirm = {
+                vm.cancelBooking(item.id_booking)
+                cancelTarget = null
+            },
+            onDismiss = { cancelTarget = null }
         )
     }
 
@@ -156,7 +170,8 @@ fun AdminOrdersContent(state: AdminUiState, vm: AdminViewModel) {
                             busy = state.busy,
                             onReview = { reviewTarget = item },
                             onAssign = { assignTarget = item },
-                            onSchedule = { scheduleTarget = item }
+                            onSchedule = { scheduleTarget = item },
+                            onCancel = { cancelTarget = item }
                         )
                     }
                 }
@@ -171,7 +186,8 @@ private fun AdminOrderCard(
     busy: Boolean,
     onReview: () -> Unit,
     onAssign: () -> Unit,
-    onSchedule: () -> Unit
+    onSchedule: () -> Unit,
+    onCancel: () -> Unit
 ) {
     val (label, bg, fg) = bookingStatusStyle(item.status_booking)
     val payStatus = item.transaction?.status_pembayaran
@@ -223,6 +239,7 @@ private fun AdminOrderCard(
             }
             val bisaTugaskan = item.status_booking == "CONFIRMED" && !sudahAdaTeknisi
             val bisaAtur = item.status_booking == "PENDING" || item.status_booking == "CONFIRMED"
+            val bisaBatal = bisaAtur
             if (bisaTugaskan || bisaAtur) {
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -231,6 +248,13 @@ private fun AdminOrderCard(
                     }
                     if (bisaAtur) {
                         TextButton(onClick = onSchedule, enabled = !busy) { Text("Atur Jadwal") }
+                    }
+                    if (bisaBatal) {
+                        TextButton(
+                            onClick = onCancel,
+                            enabled = !busy,
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        ) { Text("Batalkan Pesanan") }
                     }
                 }
             }

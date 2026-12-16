@@ -11,6 +11,7 @@ import com.example.a0219_servisin.data.model.ScheduleRequest
 import com.example.a0219_servisin.data.model.ServiceBody
 import com.example.a0219_servisin.data.model.ServiceItem
 import com.example.a0219_servisin.data.model.TechnicianItem
+import com.example.a0219_servisin.data.model.UpdateBookingRequest
 import com.example.a0219_servisin.data.model.VerifyRequest
 import com.example.a0219_servisin.data.remote.RetrofitClient
 import com.example.a0219_servisin.data.remote.parseApiError
@@ -124,6 +125,16 @@ class AdminViewModel(app: Application) : AndroidViewModel(app) {
     fun reschedule(idBooking: Long, tanggal: String, jam: String) =
         act("Jadwal pesanan berhasil diatur.") { b ->
             RetrofitClient.api.adminSchedule(b, idBooking, ScheduleRequest(tanggal, "$jam:00"))
+        }
+
+    fun cancelBooking(idBooking: Long) =
+        act("Pesanan berhasil dibatalkan oleh Admin.") { b ->
+            val res = RetrofitClient.api.cancelBooking(b, idBooking)
+            if (!res.isSuccessful && res.code() != 401) {
+                RetrofitClient.api.updateBooking(b, idBooking,
+                    UpdateBookingRequest(status_booking = "CANCELLED")
+                )
+            } else res
         }
 
     fun createService(body: ServiceBody) =

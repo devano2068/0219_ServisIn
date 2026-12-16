@@ -22,7 +22,8 @@ data class UpdateBookingRequest(
     val tanggal_servis: String? = null,
     val jam_servis: String? = null,
     val alamat_servis: String? = null,
-    val catatan: String? = null
+    val catatan: String? = null,
+    val status_booking: String? = null
 )
 
 data class MessageResponse(val message: String?)
