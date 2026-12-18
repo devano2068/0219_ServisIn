@@ -61,12 +61,6 @@ interface ApiService {
         @Path("id") id: Long
     ): Response<MessageResponse>
 
-    @PATCH("api/bookings/{id}/complete")
-    suspend fun completeBooking(
-        @Header("Authorization") bearer: String,
-        @Path("id") id: Long
-    ): Response<MessageResponse>
-
     @Multipart
     @POST("api/bookings/{id}/payment")
     suspend fun payBooking(
