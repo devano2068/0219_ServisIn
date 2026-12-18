@@ -52,6 +52,8 @@ fun AdminOrdersContent(state: AdminUiState, vm: AdminViewModel) {
     var rejectTarget by remember { mutableStateOf<BookingItem?>(null) }
     var assignTarget by remember { mutableStateOf<BookingItem?>(null) }
     var scheduleTarget by remember { mutableStateOf<BookingItem?>(null) }
+    var startTarget by remember { mutableStateOf<BookingItem?>(null) }
+    var completeTarget by remember { mutableStateOf<BookingItem?>(null) }
 
     reviewTarget?.let { item ->
         val canVerify = item.transaction?.status_pembayaran == "WAITING_VERIFICATION"
@@ -90,6 +92,32 @@ fun AdminOrdersContent(state: AdminUiState, vm: AdminViewModel) {
                 assignTarget = null
             },
             onDismiss = { assignTarget = null }
+        )
+    }
+    startTarget?.let { item ->
+        ConfirmDialog(
+            title = "Mulai pengerjaan?",
+            message = "${item.service?.nama_layanan ?: "Pesanan"} untuk ${item.user?.nama_lengkap ?: "pelanggan"} akan ditandai sedang dikerjakan.",
+            confirmText = "Mulai",
+            dismissText = "Batal",
+            onConfirm = {
+                vm.startWork(item.id_booking)
+                startTarget = null
+            },
+            onDismiss = { startTarget = null }
+        )
+    }
+    completeTarget?.let { item ->
+        ConfirmDialog(
+            title = "Tandai selesai?",
+            message = "Pesanan ini akan ditandai selesai dan tidak dapat diubah lagi. Teknisi kembali tersedia.",
+            confirmText = "Selesai",
+            dismissText = "Batal",
+            onConfirm = {
+                vm.completeWork(item.id_booking)
+                completeTarget = null
+            },
+            onDismiss = { completeTarget = null }
         )
     }
     scheduleTarget?.let { item ->
@@ -156,7 +184,9 @@ fun AdminOrdersContent(state: AdminUiState, vm: AdminViewModel) {
                             busy = state.busy,
                             onReview = { reviewTarget = item },
                             onAssign = { assignTarget = item },
-                            onSchedule = { scheduleTarget = item }
+                            onSchedule = { scheduleTarget = item },
+                        onStart = { startTarget = item },
+                        onComplete = { completeTarget = item }
                         )
                     }
                 }
@@ -171,7 +201,9 @@ private fun AdminOrderCard(
     busy: Boolean,
     onReview: () -> Unit,
     onAssign: () -> Unit,
-    onSchedule: () -> Unit
+    onSchedule: () -> Unit,
+    onStart: () -> Unit,
+    onComplete: () -> Unit
 ) {
     val (label, bg, fg) = bookingStatusStyle(item.status_booking)
     val payStatus = item.transaction?.status_pembayaran
@@ -220,6 +252,14 @@ private fun AdminOrderCard(
                 } else {
                     OutlinedButton(onClick = onReview) { Text("Lihat Bukti") }
                 }
+            }
+            if (item.status_booking == "CONFIRMED" && sudahAdaTeknisi) {
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = onStart, enabled = !busy) { Text("Mulai Dikerjakan") }
+            }
+            if (item.status_booking == "IN_PROGRESS") {
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = onComplete, enabled = !busy) { Text("Tandai Selesai") }
             }
             val bisaTugaskan = item.status_booking == "CONFIRMED" && !sudahAdaTeknisi
             val bisaAtur = item.status_booking == "PENDING" || item.status_booking == "CONFIRMED"
@@ -520,7 +560,7 @@ private fun AdminServiceCard(
             Text(rupiah(item.harga), fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleSmall)
             item.estimasi_menit?.let {
-                Text("± $it menit", color = Color(0xFF6B7280), style = MaterialTheme.typography.bodySmall)
+                Text("ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â± $it menit", color = Color(0xFF6B7280), style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

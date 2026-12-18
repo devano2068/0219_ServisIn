@@ -119,4 +119,16 @@ interface ApiService {
         @Header("Authorization") bearer: String,
         @Path("id") id: Long
     ): Response<MessageResponse>
+
+    @PATCH("api/bookings/{id}/start")
+    suspend fun startBooking(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: Long
+    ): Response<MessageResponse>
+
+    @PATCH("api/bookings/{id}/complete")
+    suspend fun completeBooking(
+        @Header("Authorization") bearer: String,
+        @Path("id") id: Long
+    ): Response<MessageResponse>
 }

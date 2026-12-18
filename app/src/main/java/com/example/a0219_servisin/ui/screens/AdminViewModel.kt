@@ -145,4 +145,10 @@ class AdminViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteService(id: Long) =
         act("Jasa berhasil dihapus.") { b -> RetrofitClient.api.deleteService(b, id) }
+
+    fun startWork(idBooking: Long) =
+        act("Pengerjaan dimulai.") { b -> RetrofitClient.api.startBooking(b, idBooking) }
+
+    fun completeWork(idBooking: Long) =
+        act("Pesanan ditandai selesai.") { b -> RetrofitClient.api.completeBooking(b, idBooking) }
 }
