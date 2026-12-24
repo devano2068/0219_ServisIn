@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -12,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -21,7 +23,7 @@ import com.example.a0219_servisin.ui.components.DialogType
 import com.example.a0219_servisin.ui.components.ToastData
 import com.example.a0219_servisin.ui.components.ToastHost
 import com.example.a0219_servisin.ui.components.Validators
-import com.example.a0219_servisin.ui.components.supportMouseScroll
+import com.example.a0219_servisin.ui.components.appFieldColors
 
 @Composable
 fun RegisterScreen(
@@ -38,7 +40,6 @@ fun RegisterScreen(
 
     LaunchedEffect(Unit) { viewModel.clearState() }
 
-    // Pesan salah langsung tampil saat kolom sudah diisi
     val namaErr = if (nama.isEmpty()) null else Validators.nama(nama)
     val emailErr = if (email.isEmpty()) null else Validators.email(email)
     val hpErr = if (noHp.isEmpty()) null else Validators.noHp(noHp)
@@ -53,13 +54,11 @@ fun RegisterScreen(
     val shape = RoundedCornerShape(14.dp)
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val scrollState = rememberScrollState()
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
-                .verticalScroll(scrollState)
-                .supportMouseScroll(scrollState)
+                .verticalScroll(rememberScrollState())
         ) {
             AuthHeader(
                 title = "Buat Akun",
@@ -76,13 +75,14 @@ fun RegisterScreen(
                 Column(
                     modifier = Modifier
                         .navigationBarsPadding()
-                        .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 48.dp)
+                        .padding(24.dp)
                 ) {
                     OutlinedTextField(
                         value = nama, onValueChange = { nama = it },
                         label = { Text("Nama lengkap") },
-                        singleLine = true, shape = shape,
+                        singleLine = true, shape = shape, colors = appFieldColors(),
                         isError = namaErr != null,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         supportingText = { Text(namaErr ?: "Huruf, angka, dan spasi") },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -90,9 +90,11 @@ fun RegisterScreen(
                     OutlinedTextField(
                         value = email, onValueChange = { email = it },
                         label = { Text("Email") },
-                        singleLine = true, shape = shape,
+                        singleLine = true, shape = shape, colors = appFieldColors(),
                         isError = emailErr != null,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email, imeAction = ImeAction.Next
+                        ),
                         supportingText = { Text(emailErr ?: "Gunakan @gmail.com atau @servisin.com") },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -100,9 +102,11 @@ fun RegisterScreen(
                     OutlinedTextField(
                         value = noHp, onValueChange = { noHp = it },
                         label = { Text("No. HP (opsional)") },
-                        singleLine = true, shape = shape,
+                        singleLine = true, shape = shape, colors = appFieldColors(),
                         isError = hpErr != null,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next
+                        ),
                         supportingText = { Text(hpErr ?: "Angka saja, 10-15 digit") },
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -110,8 +114,18 @@ fun RegisterScreen(
                     OutlinedTextField(
                         value = password, onValueChange = { password = it },
                         label = { Text("Password") },
-                        singleLine = true, shape = shape,
+                        singleLine = true, shape = shape, colors = appFieldColors(),
                         isError = passErr != null,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password, imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                if (!state.loading && !isSuccess) {
+                                    viewModel.register(nama, email, noHp, password)
+                                }
+                            }
+                        ),
                         supportingText = { Text(passErr ?: "Huruf dan angka saja, minimal 6 karakter") },
                         visualTransformation = if (showPassword) VisualTransformation.None
                         else PasswordVisualTransformation(),
@@ -128,6 +142,7 @@ fun RegisterScreen(
                         onClick = { viewModel.register(nama, email, noHp, password) },
                         enabled = !state.loading && !isSuccess,
                         shape = shape,
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
                         modifier = Modifier.fillMaxWidth().height(52.dp)
                     ) {
                         if (state.loading) {
@@ -142,6 +157,7 @@ fun RegisterScreen(
                         onClick = onBack,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     ) { Text("Sudah punya akun? Masuk") }
+                    Spacer(Modifier.height(24.dp))
                 }
             }
         }

@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -11,6 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -18,7 +22,7 @@ import com.example.a0219_servisin.ui.components.AuthHeader
 import com.example.a0219_servisin.ui.components.DialogType
 import com.example.a0219_servisin.ui.components.ToastData
 import com.example.a0219_servisin.ui.components.ToastHost
-import com.example.a0219_servisin.ui.components.supportMouseScroll
+import com.example.a0219_servisin.ui.components.appFieldColors
 
 @Composable
 fun LoginScreen(
@@ -39,15 +43,14 @@ fun LoginScreen(
         state.error != null -> ToastData(DialogType.ERROR, "Login gagal", state.error!!)
         else -> null
     }
+    val shape = RoundedCornerShape(14.dp)
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        val scrollState = rememberScrollState()
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
-                .verticalScroll(scrollState)
-                .supportMouseScroll(scrollState)
+                .verticalScroll(rememberScrollState())
         ) {
             AuthHeader(
                 title = "ServisIn",
@@ -64,7 +67,7 @@ fun LoginScreen(
                 Column(
                     modifier = Modifier
                         .navigationBarsPadding()
-                        .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 48.dp)
+                        .padding(24.dp)
                 ) {
                     Text(
                         "Selamat datang kembali", fontWeight = FontWeight.Bold,
@@ -78,7 +81,12 @@ fun LoginScreen(
                         onValueChange = { email = it },
                         label = { Text("Email") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = shape,
+                        colors = appFieldColors(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Next
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(12.dp))
@@ -87,9 +95,17 @@ fun LoginScreen(
                         onValueChange = { password = it },
                         label = { Text("Password") },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = shape,
+                        colors = appFieldColors(),
                         visualTransformation = if (showPassword) VisualTransformation.None
                         else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { if (!state.loading && !isSuccess) viewModel.login(email, password) }
+                        ),
                         trailingIcon = {
                             TextButton(onClick = { showPassword = !showPassword }) {
                                 Text(if (showPassword) "Sembunyi" else "Lihat")
@@ -102,7 +118,8 @@ fun LoginScreen(
                     Button(
                         onClick = { viewModel.login(email, password) },
                         enabled = !state.loading && !isSuccess,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = shape,
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp),
                         modifier = Modifier.fillMaxWidth().height(52.dp)
                     ) {
                         if (state.loading) {
@@ -117,6 +134,7 @@ fun LoginScreen(
                         onClick = onGoToRegister,
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     ) { Text("Belum punya akun? Daftar") }
+                    Spacer(Modifier.height(24.dp))
                 }
             }
         }
