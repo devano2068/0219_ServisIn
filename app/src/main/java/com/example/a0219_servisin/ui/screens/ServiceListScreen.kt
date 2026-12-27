@@ -227,7 +227,7 @@ private fun ServiceCard(jasa: ServiceItem, onClick: () -> Unit) {
                     }
                     jasa.estimasi_menit?.let {
                         Spacer(Modifier.width(10.dp))
-                        Text("Â± $it menit", color = Color(0xFF6B7280),
+                        Text("\u00B1 $it menit", color = Color(0xFF6B7280),
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }

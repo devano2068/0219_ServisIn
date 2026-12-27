@@ -560,7 +560,7 @@ private fun AdminServiceCard(
             Text(rupiah(item.harga), fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleSmall)
             item.estimasi_menit?.let {
-                Text("ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â± $it menit", color = Color(0xFF6B7280), style = MaterialTheme.typography.bodySmall)
+                Text("\u00B1 $it menit", color = Color(0xFF6B7280), style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
