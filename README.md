@@ -44,7 +44,11 @@ Aplikasi Mobile **ServisIn** berbasis Android (Jetpack Compose) yang dirancang u
 
 ## 📅 Riwayat Progres & Commit
 
-| Tanggal     | Ringkasan Perubahan |
+## 📅 Riwayat Progres & Commit
+
+| Tanggal | Ringkasan Perubahan |
+| :--- | :--- |
+| 27 Nov 2026 | Menambahkan dokumen SRS (`SRS_ServisIn_0219.pdf`) |
 | 03 Dec 2026 | Inisialisasi repositori awal & merge branch `main` dari GitHub |
 | 13 Dec 2026 | Inisialisasi proyek Android ServisIn (Compose), struktur package, dependency, dan `RetrofitClient` |
 | 13 Dec 2026 | Menambahkan CRUD jasa (Admin), daftar jasa (Pelanggan), fitur pesanan, dan pengelolaan teknisi |
