@@ -1,19 +1,11 @@
 package com.example.a0219_servisin.navigation
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -24,19 +16,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import com.example.a0219_servisin.ui.components.BrandBottomBar
+import com.example.a0219_servisin.ui.components.BrandHeader
 import com.example.a0219_servisin.ui.components.ConfirmDialog
 import com.example.a0219_servisin.ui.components.DialogType
+import com.example.a0219_servisin.ui.components.NavItem
 import com.example.a0219_servisin.ui.components.ToastData
 import com.example.a0219_servisin.ui.components.ToastHost
-import com.example.a0219_servisin.ui.screens.AdminOrdersContent
-import com.example.a0219_servisin.ui.screens.AdminServicesContent
+import com.example.a0219_servisin.ui.screens.AdminOrdersScreen
+import com.example.a0219_servisin.ui.screens.AdminServicesScreen
 import com.example.a0219_servisin.ui.screens.AdminViewModel
 import com.example.a0219_servisin.ui.screens.AuthViewModel
-import com.example.a0219_servisin.ui.theme.BrandTeal
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminTabs(
     authViewModel: AuthViewModel,
@@ -72,52 +63,27 @@ fun AdminTabs(
     }
 
     Box(Modifier.fillMaxSize()) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            if (tab == 0) "Pesanan Masuk" else "Kelola Jasa & Harga",
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    navigationIcon = {
-                        TextButton(
-                            onClick = { showLogout = true },
-                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-                        ) { Text("Logout") }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = BrandTeal,
-                        titleContentColor = Color.White,
-                        navigationIconContentColor = Color.White
-                    )
-                )
-            },
-            bottomBar = {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = tab == 0,
-                        onClick = { tab = 0 },
-                        icon = { Text("📋") },
-                        label = { Text("Pesanan") }
-                    )
-                    NavigationBarItem(
-                        selected = tab == 1,
-                        onClick = { tab = 1 },
-                        icon = { Text("🔧") },
-                        label = { Text("Jasa") }
-                    )
-                }
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            BrandHeader(
+                title = if (tab == 0) "Pesanan Masuk" else "Kelola Jasa & Harga",
+                subtitle = if (tab == 0) "Panel Admin ServisIn" else "Atur jasa dan harga layanan",
+                refreshing = state.loading,
+                onLogout = { showLogout = true },
+                onRefresh = { adminViewModel.loadAll() }
+            )
+            Box(Modifier.weight(1f)) {
+                if (tab == 0) AdminOrdersScreen(state, adminViewModel)
+                else AdminServicesScreen(state, adminViewModel)
             }
-        ) { padding ->
-            Box(Modifier.padding(padding)) {
-                if (tab == 0) AdminOrdersContent(state, adminViewModel)
-                else AdminServicesContent(state, adminViewModel)
-            }
+            BrandBottomBar(
+                items = listOf(
+                    NavItem("Pesanan", "\uD83D\uDCCB"),
+                    NavItem("Jasa", "\uD83D\uDD27")
+                ),
+                selected = tab,
+                onSelect = { tab = it }
+            )
         }
-
         ToastHost(
             toast = toast,
             modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding(),

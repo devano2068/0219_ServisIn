@@ -22,11 +22,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.a0219_servisin.ui.theme.BrandAmber
 import com.example.a0219_servisin.ui.theme.BrandTeal
 import com.example.a0219_servisin.ui.theme.BrandTealDark
 
-/** Header gradasi dengan logo dan lingkaran dekoratif untuk layar Login dan Register. */
 @Composable
 fun AuthHeader(title: String, subtitle: String, height: Dp = 280.dp) {
     Box(
@@ -53,12 +51,7 @@ fun AuthHeader(title: String, subtitle: String, height: Dp = 280.dp) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top
         ) {
-            Box(
-                modifier = Modifier.size(76.dp).background(Color.White, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("S", color = BrandAmber, fontSize = 42.sp, fontWeight = FontWeight.ExtraBold)
-            }
+            ServisInLogo(80.dp)
             Spacer(Modifier.height(12.dp))
             Text(title, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             Text(subtitle, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)

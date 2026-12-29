@@ -279,7 +279,7 @@ private fun AdminOrderCard(
 }
 
 @Composable
-private fun ReviewDialog(
+internal fun ReviewDialog(
     item: BookingItem,
     canVerify: Boolean,
     onConfirm: () -> Unit,
@@ -344,7 +344,7 @@ private fun ReviewDialog(
 }
 
 @Composable
-private fun AssignDialog(
+internal fun AssignDialog(
     technicians: List<TechnicianItem>,
     onAssign: (Long) -> Unit,
     onDismiss: () -> Unit
@@ -381,7 +381,7 @@ private fun AssignDialog(
 }
 
 @Composable
-private fun ScheduleDialog(
+internal fun ScheduleDialog(
     item: BookingItem,
     onSave: (String, String) -> Unit,
     onDismiss: () -> Unit
@@ -576,7 +576,7 @@ private fun AdminServiceCard(
 }
 
 @Composable
-private fun ServiceFormDialog(
+internal fun ServiceFormDialog(
     existing: ServiceItem?,
     onDismiss: () -> Unit,
     onSave: (ServiceBody) -> Unit

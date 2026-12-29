@@ -298,7 +298,7 @@ private fun BookingCard(
 }
 
 @Composable
-private fun PaymentDialog(
+internal fun PaymentDialog(
     item: BookingItem,
     onDismiss: () -> Unit,
     onSubmit: (String, Uri) -> Unit
@@ -382,7 +382,7 @@ private fun PaymentDialog(
 }
 
 @Composable
-private fun ProofDialog(item: BookingItem, onDismiss: () -> Unit) {
+internal fun ProofDialog(item: BookingItem, onDismiss: () -> Unit) {
     val trx = item.transaction
     val path = trx?.bukti_lokal_path
     val hasil by produceState<Pair<Boolean, Bitmap?>>(initialValue = false to null, path) {
@@ -424,7 +424,7 @@ private fun ProofDialog(item: BookingItem, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun EditBookingDialog(
+internal fun EditBookingDialog(
     item: BookingItem,
     onDismiss: () -> Unit,
     onSave: (String, String, String, String) -> Unit

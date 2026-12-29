@@ -1,22 +1,20 @@
 package com.example.a0219_servisin.navigation
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.example.a0219_servisin.ui.components.BrandBottomBar
+import com.example.a0219_servisin.ui.components.NavItem
 import com.example.a0219_servisin.ui.screens.AuthViewModel
-import com.example.a0219_servisin.ui.screens.BookingListScreen
 import com.example.a0219_servisin.ui.screens.BookingListViewModel
-import com.example.a0219_servisin.ui.screens.ServiceListScreen
+import com.example.a0219_servisin.ui.screens.MyOrdersScreen
+import com.example.a0219_servisin.ui.screens.ServiceHomeScreen
 import com.example.a0219_servisin.ui.screens.ServiceViewModel
 
 @Composable
@@ -29,40 +27,21 @@ fun MainTabs(
 ) {
     var tab by rememberSaveable { mutableStateOf(0) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    icon = { Text("🔧") },
-                    label = { Text("Jasa") }
-                )
-                NavigationBarItem(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
-                    icon = { Text("📋") },
-                    label = { Text("Pesanan") }
-                )
-            }
-        }
-    ) { padding ->
-        Box(Modifier.padding(bottom = padding.calculateBottomPadding())) {
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
             if (tab == 0) {
-                ServiceListScreen(
-                    authViewModel = authViewModel,
-                    serviceViewModel = serviceViewModel,
-                    onLogout = onLogout,
-                    onServiceClick = onServiceClick
-                )
+                ServiceHomeScreen(authViewModel, serviceViewModel, onLogout, onServiceClick)
             } else {
-                BookingListScreen(
-                    authViewModel = authViewModel,
-                    viewModel = bookingListViewModel,
-                    onLogout = onLogout
-                )
+                MyOrdersScreen(authViewModel, bookingListViewModel, onLogout)
             }
         }
+        BrandBottomBar(
+            items = listOf(
+                NavItem("Jasa", "\uD83D\uDD27"),
+                NavItem("Pesanan", "\uD83D\uDCCB")
+            ),
+            selected = tab,
+            onSelect = { tab = it }
+        )
     }
 }
